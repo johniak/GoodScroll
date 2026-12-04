@@ -8,6 +8,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private var trackpad: TrackpadMonitor?
     private var setupError: String?
     private var signalSources: [DispatchSourceSignal] = []
+    private var accessRetryTimer: Timer?
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         // Two copies would fight over the setting. Not checkable under `swift run`,
@@ -46,11 +47,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             onMouseCountChange: { count in
                 if count == 0 { controller.handle(.noMiceConnected) }
             })
-        _ = mouse.start()
         self.mouse = mouse
+        if !mouse.start() {
+            MouseMonitor.requestAccess()
+            waitForMouseAccess()
+        }
         // Heals a previous run that died while the setting was "normal".
         if mouse.mouseCount == 0 { controller.handle(.noMiceConnected) }
-        if !MouseMonitor.accessGranted { MouseMonitor.requestAccess() }
 
         let trackpad = TrackpadMonitor(onTouchBegan: { controller.handle(.trackpadTouch) })
         _ = trackpad.start()
@@ -78,8 +81,19 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         menu?.update(
             direction: controller?.direction ?? .natural,
             isPaused: controller?.isPaused ?? false,
-            hidAccess: MouseMonitor.accessGranted,
+            hidAccess: mouse?.isOpen ?? false,
             error: setupError)
+    }
+
+    /// Without Input Monitoring the mouse cannot be seen. Keep trying so the
+    /// app starts working as soon as the user grants it, without a relaunch.
+    private func waitForMouseAccess() {
+        accessRetryTimer = Timer.scheduledTimer(withTimeInterval: 2, repeats: true) { [weak self] timer in
+            guard let self, MouseMonitor.accessGranted, self.mouse?.start() == true else { return }
+            timer.invalidate()
+            self.accessRetryTimer = nil
+            self.refreshMenu()
+        }
     }
 
     /// Routes termination signals through the normal quit path so the setting

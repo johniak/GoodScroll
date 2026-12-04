@@ -6,12 +6,15 @@ import GoodScrollCore
 /// Watches raw HID reports from external mice. It only observes devices; it
 /// never sees or alters the scroll events applications receive.
 final class MouseMonitor {
-    private let manager = IOHIDManagerCreate(kCFAllocatorDefault, IOOptionBits(kIOHIDOptionsTypeNone))
+    private var manager: IOHIDManager?
     private var registry = MouseRegistry()
     private let onActivity: () -> Void
     private let onMouseCountChange: (Int) -> Void
 
     var mouseCount: Int { registry.mouseCount }
+
+    /// False until the HID manager has opened, which needs Input Monitoring.
+    var isOpen: Bool { manager != nil }
 
     static var accessGranted: Bool {
         IOHIDCheckAccess(kIOHIDRequestTypeListenEvent) == kIOHIDAccessTypeGranted
@@ -26,8 +29,11 @@ final class MouseMonitor {
         self.onMouseCountChange = onMouseCountChange
     }
 
-    /// Returns whether the HID manager opened. `mouseCount` is valid on return.
+    /// Returns whether the HID manager is open. `mouseCount` is valid on return.
+    /// Safe to call again after a failure, e.g. once access has been granted.
     func start() -> Bool {
+        if isOpen { return true }
+        let manager = IOHIDManagerCreate(kCFAllocatorDefault, IOOptionBits(kIOHIDOptionsTypeNone))
         let matching: [[String: Any]] = [
             [kIOHIDDeviceUsagePageKey: kHIDPage_GenericDesktop, kIOHIDDeviceUsageKey: kHIDUsage_GD_Mouse],
             [kIOHIDDeviceUsagePageKey: kHIDPage_GenericDesktop, kIOHIDDeviceUsageKey: kHIDUsage_GD_Pointer],
@@ -47,12 +53,16 @@ final class MouseMonitor {
         }, context)
         IOHIDManagerScheduleWithRunLoop(manager, CFRunLoopGetMain(), CFRunLoopMode.commonModes.rawValue)
 
-        let opened = IOHIDManagerOpen(manager, IOOptionBits(kIOHIDOptionsTypeNone)) == kIOReturnSuccess
+        guard IOHIDManagerOpen(manager, IOOptionBits(kIOHIDOptionsTypeNone)) == kIOReturnSuccess else {
+            IOHIDManagerUnscheduleFromRunLoop(manager, CFRunLoopGetMain(), CFRunLoopMode.commonModes.rawValue)
+            return false
+        }
+        self.manager = manager
         // Matching callbacks arrive later on the run loop; seed the registry now.
         if let devices = IOHIDManagerCopyDevices(manager) as? Set<IOHIDDevice> {
             for device in devices { registry.add(id: Self.id(of: device), info: Self.info(of: device)) }
         }
-        return opened
+        return true
     }
 
     private static func from(_ context: UnsafeMutableRawPointer?) -> MouseMonitor {
