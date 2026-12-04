@@ -1,49 +1,132 @@
-# GoodScroll
+<p align="center">
+  <img src="docs/assets/icon.png" width="128" height="128" alt="GoodScroll icon">
+</p>
 
-Mała aplikacja w pasku menu macOS: mysz przewija „normalnie", gładzik „naturalnie", bez ręcznego przełączania.
+<h1 align="center">GoodScroll</h1>
 
-macOS ma jedno ustawienie kierunku przewijania wspólne dla myszy i gładzika. GoodScroll przełącza to prawdziwe ustawienie w zależności od tego, po które urządzenie sięgasz:
+<p align="center">
+  Classic scrolling for your mouse, natural scrolling for your trackpad.<br>
+  Automatically, and without rewriting a single scroll event.
+</p>
 
-- ruch, przycisk lub kółko zewnętrznej myszy (USB albo Bluetooth) → przewijanie normalne,
-- dotyk gładzika → przewijanie naturalne.
+<p align="center">
+  <a href="https://github.com/johniak/GoodScroll/releases"><img src="https://img.shields.io/github/v/release/johniak/GoodScroll?include_prereleases&label=download" alt="Download"></a>
+  <a href="https://github.com/johniak/GoodScroll/actions/workflows/ci.yml"><img src="https://github.com/johniak/GoodScroll/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
+  <img src="https://img.shields.io/badge/macOS-14%2B-blue" alt="macOS 14 or later">
+  <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-green" alt="MIT license"></a>
+</p>
 
-Zdarzenia przewijania nie są przechwytywane ani zmieniane, więc aplikacje zachowują się tak, jak przy zwykłym przełączeniu opcji w Ustawieniach.
+<p align="center"><a href="README.pl.md">Polski</a></p>
 
-## Instalacja
+<p align="center">
+  <img src="docs/assets/how-it-works.svg" width="880" alt="Moving the mouse turns Natural scrolling off; touching the trackpad turns it back on.">
+</p>
 
-Wymagany macOS 14 lub nowszy i narzędzia Xcode.
+## Why
+
+macOS has a single "Natural scrolling" switch, shared by the mouse and the trackpad. If you want the wheel to scroll the classic way and the trackpad to follow your fingers, you have to pick one and live with the other.
+
+GoodScroll flips that switch for you, based on the device you reach for:
+
+- **move the mouse** (or click it, or roll the wheel) and scrolling becomes classic,
+- **touch the trackpad** and scrolling becomes natural again.
+
+You always move the mouse before you scroll with it, and you always touch the trackpad before you swipe on it, so the setting is already right by the time the scroll starts.
+
+### How it differs from other tools
+
+| Approach | Example | Trade-off |
+| --- | --- | --- |
+| Rewrite scroll events as they pass through | Scroll Reverser, Mos, LinearMouse | Right from the first event, but apps receive modified events; some apps and web pages react oddly to them |
+| Flip the setting when a mouse is plugged in | DynamicScrollDirection | Events stay untouched, but the trackpad is reversed for as long as the mouse is connected |
+| **Flip the setting when you reach for a device** | **GoodScroll** | Events stay untouched and both devices feel right; a rare first scroll can go the wrong way (see [Limitations](#limitations)) |
+
+GoodScroll never installs an event tap. Apps see exactly what they would see if you had toggled the switch in System Settings yourself.
+
+## Install
+
+1. Download `GoodScroll-<version>.dmg` from [Releases](https://github.com/johniak/GoodScroll/releases).
+2. Open it and drag **GoodScroll** to **Applications**.
+3. Launch GoodScroll from Applications. It lives in the menu bar and has no Dock icon.
+4. macOS asks for **Input Monitoring**. Allow it in System Settings › Privacy & Security › Input Monitoring. GoodScroll picks the permission up within a couple of seconds; if it doesn't, quit and reopen it.
+5. Open the menu and tick **Launch at Login** if you want it to start with your Mac.
+
+The app is signed with a Developer ID and notarized by Apple, so it opens without Gatekeeper warnings. It is a universal binary and needs macOS 14 or later.
+
+> [!NOTE]
+> The Input Monitoring prompt talks about "keystrokes" because that is how macOS describes the permission. GoodScroll opens pointing devices only and never reads the keyboard.
+
+## Using it
+
+There is nothing to configure. The menu bar icon shows the current mode:
+
+| Icon | Meaning |
+| --- | --- |
+| Mouse | Classic scrolling; the mouse was used last |
+| Hand | Natural scrolling; the trackpad was used last |
+| Pause | Paused; GoodScroll leaves the setting alone |
+| Warning triangle | This macOS version lacks something GoodScroll needs; the menu says what |
+
+The menu has **Pause / Resume**, **Launch at Login** and **Quit GoodScroll**. If Input Monitoring is missing, the menu shows a line that takes you to the right pane in System Settings.
+
+Natural scrolling is the resting state: GoodScroll puts the setting back to natural when you quit it, when you pause it, and when no mouse is connected.
+
+## Privacy
+
+- No network access. GoodScroll never connects to anything.
+- No event tap. It cannot see or change what you type or scroll.
+- It watches two things: whether an external mouse reported movement, a click or a wheel turn, and whether a finger landed on the trackpad. It records none of it.
+
+## Limitations
+
+- **First trackpad swipe right after the mouse.** If you swipe within a split second of letting go of the mouse, the switch can lose the race with the start of the gesture, and that one swipe goes the wrong way.
+- **Wheel without moving the mouse.** If you touch the trackpad and then roll the wheel without moving the mouse at all, the first wheel tick can go the wrong way.
+- **Magic Mouse is not supported.** It is a mouse and a touch surface at once.
+- **Private macOS APIs.** There is no public API for changing the scroll direction live or for seeing trackpad touches, so GoodScroll uses private ones. It cannot go on the Mac App Store, and a macOS update could break it. If that happens it shows a warning in its menu instead of misbehaving.
+- **Crashes.** If GoodScroll is force-quit or crashes while in classic mode, the setting stays classic until you reopen it or change it in System Settings.
+
+### Status
+
+This is an early release. The switching mechanism was exercised on macOS 26.3 on Apple Silicon with a Logitech MX Master 3 over Bluetooth. The Intel build is included but has not been run on an Intel Mac. Reports from other setups are welcome in [Issues](https://github.com/johniak/GoodScroll/issues).
+
+## Uninstall
+
+Quit GoodScroll from its menu and move it to the Trash. To also remove its permission entry:
 
 ```sh
-scripts/build-app.sh --install
+tccutil reset ListenEvent io.github.johniak.GoodScroll
 ```
 
-Skrypt buduje `build/GoodScroll.app`, kopiuje ją do `/Applications` i uruchamia. Bez `--install` tylko buduje.
+## How it works
 
-Przy pierwszym uruchomieniu macOS poprosi o **Monitorowanie wejścia** (Ustawienia › Prywatność i ochrona › Monitorowanie wejścia). Bez tego aplikacja nie widzi myszy, a menu pokazuje „Brak dostępu do myszy". Po włączeniu powinna zacząć działać sama; jeśli nie zacznie, uruchom ją ponownie. Systemowy komunikat mówi o „naciśnięciach klawiszy", ale GoodScroll otwiera wyłącznie urządzenia wskazujące i nie czyta klawiatury.
+In short: `IOHIDManager` reports mouse activity, the private MultitouchSupport framework reports trackpad touches, and a private SkyLight call changes the scroll direction live. The details, including the exact order of calls and why each one is needed, are in [docs/how-it-works.md](docs/how-it-works.md).
 
-## Menu
+## Building from source
 
-- stan: normalne (mysz) / naturalne (gładzik) / wstrzymane,
-- **Wstrzymaj / Wznów**,
-- **Uruchamiaj przy logowaniu**,
-- **Zakończ GoodScroll**.
-
-Przy wyjściu, wstrzymaniu i gdy żadna mysz nie jest podłączona, ustawienie wraca na naturalne.
-
-## Znane ograniczenia
-
-- Pierwszy gest na gładziku wykonany natychmiast po użyciu myszy może pójść w złą stronę — przełączenie przegrywa wyścig z początkiem gestu.
-- Kółko użyte bez wcześniejszego ruchu myszy, zaraz po dotknięciu gładzika: pierwszy ruch kółka może pójść w złą stronę.
-- Magic Mouse nie jest obsługiwana (jest jednocześnie myszą i powierzchnią dotykową).
-- Aplikacja korzysta z prywatnych API macOS, więc nie trafi do App Store, a aktualizacja systemu może ją zepsuć. Wtedy menu pokaże błąd zamiast przełączać.
-- Jeśli aplikacja zostanie zabita lub się wysypie w trybie „normalnym", ustawienie zostaje „normalne", dopóki nie uruchomisz jej ponownie albo nie zmienisz go ręcznie w Ustawieniach.
-- Bez certyfikatu deweloperskiego skrypt podpisuje aplikację ad hoc; wtedy po każdej przebudowie trzeba ponownie nadać Monitorowanie wejścia.
-
-## Rozwój
+You need macOS 14 or later and Xcode 16 or later.
 
 ```sh
-swift test                       # logika przełączania i rozpoznawania urządzeń
-swift run GoodScroll --diagnose  # co widać na tym Macu, bez zmian w systemie (z uprawnieniami terminala, nie aplikacji)
+swift test                       # switching and device-classification logic
+scripts/build-app.sh --install   # build, install to /Applications, launch
+swift run GoodScroll --diagnose  # print what GoodScroll can see on this Mac; changes nothing
 ```
 
-Projekt i plan: `docs/superpowers/`.
+`build-app.sh` signs with a local development certificate when there is one, so the Input Monitoring grant survives rebuilds. Without one it signs ad hoc and macOS asks again after every build.
+
+### Making a release
+
+```sh
+GOODSCROLL_NOTARY_PROFILE=<profile> scripts/release.sh
+```
+
+This builds a universal app, signs it with your Developer ID certificate and the hardened runtime, notarizes and staples it, and wraps it in a notarized disk image at `build/GoodScroll-<version>.dmg`. `<profile>` is the name you gave to `xcrun notarytool store-credentials`.
+
+## Contributing
+
+Issues and pull requests are welcome. The decision logic lives in `Sources/GoodScrollCore` and is covered by tests; please add a test with any change there. The system adapters in `Sources/GoodScroll` can only be checked by hand, so say in the pull request what you tried and on which hardware.
+
+One thing is out of scope by design: rewriting or intercepting scroll events.
+
+## License
+
+[MIT](LICENSE)

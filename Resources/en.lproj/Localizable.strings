@@ -1,0 +1,11 @@
+"Scrolling: normal (mouse)" = "Scrolling: normal (mouse)";
+"Scrolling: natural (trackpad)" = "Scrolling: natural (trackpad)";
+"Paused" = "Paused";
+"Pause" = "Pause";
+"Resume" = "Resume";
+"Launch at Login" = "Launch at Login";
+"Quit GoodScroll" = "Quit GoodScroll";
+"No access to the mouse — open Settings…" = "No access to the mouse — open Settings…";
+"Could not change the Launch at Login setting" = "Could not change the Launch at Login setting";
+"This version of macOS does not support switching the scroll direction" = "This version of macOS does not support switching the scroll direction";
+"This version of macOS does not support trackpad touch detection" = "This version of macOS does not support trackpad touch detection";

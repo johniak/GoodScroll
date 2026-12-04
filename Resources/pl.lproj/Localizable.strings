@@ -1,0 +1,11 @@
+"Scrolling: normal (mouse)" = "Przewijanie: normalne (mysz)";
+"Scrolling: natural (trackpad)" = "Przewijanie: naturalne (gładzik)";
+"Paused" = "Wstrzymane";
+"Pause" = "Wstrzymaj";
+"Resume" = "Wznów";
+"Launch at Login" = "Uruchamiaj przy logowaniu";
+"Quit GoodScroll" = "Zakończ GoodScroll";
+"No access to the mouse — open Settings…" = "Brak dostępu do myszy — otwórz Ustawienia…";
+"Could not change the Launch at Login setting" = "Nie udało się zmienić uruchamiania przy logowaniu";
+"This version of macOS does not support switching the scroll direction" = "Ta wersja macOS nie obsługuje przełączania kierunku przewijania";
+"This version of macOS does not support trackpad touch detection" = "Ta wersja macOS nie obsługuje wykrywania dotyku gładzika";

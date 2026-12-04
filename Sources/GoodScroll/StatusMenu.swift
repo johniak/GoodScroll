@@ -13,11 +13,11 @@ final class StatusMenu: NSObject, NSMenuDelegate {
     private let statusItem = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength)
     private let stateItem = NSMenuItem(title: "", action: nil, keyEquivalent: "")
     private let accessItem = NSMenuItem(
-        title: "Brak dostępu do myszy — otwórz Ustawienia…", action: #selector(openPrivacySettings), keyEquivalent: "")
-    private let pauseItem = NSMenuItem(title: "Wstrzymaj", action: #selector(togglePause), keyEquivalent: "")
+        title: tr("No access to the mouse — open Settings…"), action: #selector(openPrivacySettings), keyEquivalent: "")
+    private let pauseItem = NSMenuItem(title: tr("Pause"), action: #selector(togglePause), keyEquivalent: "")
     private let loginItem = NSMenuItem(
-        title: "Uruchamiaj przy logowaniu", action: #selector(toggleLoginItem), keyEquivalent: "")
-    private let quitItem = NSMenuItem(title: "Zakończ GoodScroll", action: #selector(quit), keyEquivalent: "q")
+        title: tr("Launch at Login"), action: #selector(toggleLoginItem), keyEquivalent: "")
+    private let quitItem = NSMenuItem(title: tr("Quit GoodScroll"), action: #selector(quit), keyEquivalent: "q")
 
     init(onTogglePause: @escaping () -> Void, onQuit: @escaping () -> Void) {
         self.onTogglePause = onTogglePause
@@ -42,13 +42,13 @@ final class StatusMenu: NSObject, NSMenuDelegate {
             stateItem.title = error
         } else if isPaused {
             symbol = "pause.circle"
-            stateItem.title = "Wstrzymane"
+            stateItem.title = tr("Paused")
         } else if direction == .normal {
             symbol = "computermouse.fill"
-            stateItem.title = "Przewijanie: normalne (mysz)"
+            stateItem.title = tr("Scrolling: normal (mouse)")
         } else {
             symbol = "hand.point.up.left.fill"
-            stateItem.title = "Przewijanie: naturalne (gładzik)"
+            stateItem.title = tr("Scrolling: natural (trackpad)")
         }
         let image = NSImage(systemSymbolName: symbol, accessibilityDescription: stateItem.title)
         image?.isTemplate = true
@@ -56,7 +56,7 @@ final class StatusMenu: NSObject, NSMenuDelegate {
 
         accessItem.isHidden = hidAccess || error != nil
         pauseItem.isHidden = error != nil
-        pauseItem.title = isPaused ? "Wznów" : "Wstrzymaj"
+        pauseItem.title = isPaused ? tr("Resume") : tr("Pause")
     }
 
     func menuWillOpen(_ menu: NSMenu) {
@@ -84,7 +84,7 @@ final class StatusMenu: NSObject, NSMenuDelegate {
             try LoginItem.setEnabled(!LoginItem.isEnabled)
         } catch {
             let alert = NSAlert()
-            alert.messageText = "Nie udało się zmienić uruchamiania przy logowaniu"
+            alert.messageText = tr("Could not change the Launch at Login setting")
             alert.informativeText = error.localizedDescription
             NSApp.activate(ignoringOtherApps: true)
             alert.runModal()

@@ -34,14 +34,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         do {
             setter = try SystemDirectionSetter()
         } catch {
-            setupError = "Ten macOS nie obsługuje przełączania kierunku"
+            setupError = tr("This version of macOS does not support switching the scroll direction")
             refreshMenu()
             return
         }
 
         // Without touch detection nothing would ever switch back to natural.
         guard TrackpadMonitor.isAvailable else {
-            setupError = "Ten macOS nie obsługuje wykrywania dotyku gładzika"
+            setupError = tr("This version of macOS does not support trackpad touch detection")
             refreshMenu()
             return
         }
