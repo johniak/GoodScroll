@@ -1,4 +1,4 @@
-import Foundation
+import AppKit
 import GoodScrollCore
 
 /// Prints what the app can see on this Mac without changing anything.
@@ -15,4 +15,9 @@ if CommandLine.arguments.contains("--diagnose") {
     runDiagnose()
     exit(0)
 }
-print("GoodScroll")
+
+let app = NSApplication.shared
+let delegate = AppDelegate()
+app.delegate = delegate
+app.setActivationPolicy(.accessory)
+app.run()

@@ -33,6 +33,8 @@ final class SystemDirectionSetter: DirectionSetting {
 
     /// The persisted setting. A missing key means the system default, natural.
     static func readPreference() -> ScrollDirection {
+        // Pick up changes made by other processes, e.g. System Settings.
+        CFPreferencesAppSynchronize(kCFPreferencesAnyApplication)
         let value = CFPreferencesCopyAppValue(preferenceKey, kCFPreferencesAnyApplication) as? Bool
         return (value ?? true) ? .natural : .normal
     }
