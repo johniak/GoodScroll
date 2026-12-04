@@ -74,8 +74,9 @@ Natural scrolling is the resting state: GoodScroll puts the setting back to natu
 ## Privacy
 
 - No network access. GoodScroll never connects to anything.
-- No event tap. It cannot see or change what you type or scroll.
-- It watches two things: whether an external mouse reported movement, a click or a wheel turn, and whether a finger landed on the trackpad. It records none of it.
+- It does not read the keyboard. It opens pointing devices only.
+- It does not modify events. There is no event tap; apps receive exactly what the devices send.
+- It watches two things: whether an external mouse reported movement, a click or a wheel turn, and whether a finger landed on the trackpad. It stores none of it.
 
 ## Limitations
 

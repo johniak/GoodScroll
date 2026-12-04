@@ -67,7 +67,8 @@ Stanem spoczynkowym jest przewijanie naturalne: GoodScroll przywraca je przy wyj
 ## Prywatność
 
 - Brak dostępu do sieci. GoodScroll z niczym się nie łączy.
-- Brak przechwytywania zdarzeń. Nie widzi i nie zmienia tego, co piszesz ani przewijasz.
+- Nie czyta klawiatury. Otwiera wyłącznie urządzenia wskazujące.
+- Nie zmienia zdarzeń. Nie ma przechwytywania zdarzeń; aplikacje dostają dokładnie to, co wysyłają urządzenia.
 - Obserwuje dwie rzeczy: czy zewnętrzna mysz zgłosiła ruch, kliknięcie lub obrót kółka oraz czy palec dotknął gładzika. Niczego nie zapisuje.
 
 ## Ograniczenia
