@@ -108,3 +108,24 @@ final class FakeSetter: DirectionSetting {
     controller.setPaused(false)
     #expect(calls == 3)
 }
+
+// The cached direction can be stale if something changed the setting without
+// telling us. Leaving "normal" behind on quit or pause is the one outcome the
+// app must never produce, so those paths re-read the real setting.
+
+@Test func shutdownReReadsSettingBeforeDeciding() {
+    let setter = FakeSetter()
+    let controller = SwitchController(setter: setter)
+    setter.stored = .normal
+    controller.shutdown()
+    #expect(setter.applied == [.natural])
+}
+
+@Test func pauseReReadsSettingBeforeDeciding() {
+    let setter = FakeSetter()
+    let controller = SwitchController(setter: setter)
+    setter.stored = .normal
+    controller.setPaused(true)
+    #expect(setter.applied == [.natural])
+    #expect(controller.direction == .natural)
+}

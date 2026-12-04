@@ -9,6 +9,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private var setupError: String?
     private var signalSources: [DispatchSourceSignal] = []
     private var accessRetryTimer: Timer?
+    private var trackpadRefresh: DispatchWorkItem?
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         // Two copies would fight over the setting. Not checkable under `swift run`,
@@ -38,6 +39,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             return
         }
 
+        // Without touch detection nothing would ever switch back to natural.
+        guard TrackpadMonitor.isAvailable else {
+            setupError = "Ten macOS nie obsługuje wykrywania dotyku gładzika"
+            refreshMenu()
+            return
+        }
+
         let controller = SwitchController(setter: setter)
         controller.onChange = { [weak self] in self?.refreshMenu() }
         self.controller = controller
@@ -48,7 +56,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                 if count == 0 { controller.handle(.noMiceConnected) }
             })
         self.mouse = mouse
-        if !mouse.start() {
+        _ = mouse.start()
+        if !MouseMonitor.accessGranted {
             MouseMonitor.requestAccess()
             waitForMouseAccess()
         }
@@ -58,16 +67,22 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         let trackpad = TrackpadMonitor(onTouchBegan: { controller.handle(.trackpadTouch) })
         _ = trackpad.start()
         self.trackpad = trackpad
+        // A trackpad that connects later shows up as a HID device change.
+        mouse.onDevicesChanged = { [weak self] in self?.scheduleTrackpadRefresh(after: 1) }
 
+        // Deliver even while the app is inactive, which a menu bar app always is.
         DistributedNotificationCenter.default().addObserver(
-            forName: SystemDirectionSetter.changeNotification, object: nil, queue: .main
-        ) { _ in controller.resync() }
+            self, selector: #selector(directionChangedExternally),
+            name: SystemDirectionSetter.changeNotification, object: nil,
+            suspensionBehavior: .deliverImmediately)
 
         NSWorkspace.shared.notificationCenter.addObserver(
             forName: NSWorkspace.didWakeNotification, object: nil, queue: .main
         ) { _ in
-            // Give the trackpad a moment to come back before re-attaching.
+            // Give the trackpad a moment to come back before re-attaching, then
+            // look once more in case it was slower than that.
             DispatchQueue.main.asyncAfter(deadline: .now() + 1) { trackpad.restart() }
+            DispatchQueue.main.asyncAfter(deadline: .now() + 5) { trackpad.refreshIfDeviceCountChanged() }
         }
 
         refreshMenu()
@@ -81,17 +96,29 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         menu?.update(
             direction: controller?.direction ?? .natural,
             isPaused: controller?.isPaused ?? false,
-            hidAccess: mouse?.isOpen ?? false,
+            hidAccess: (mouse?.isOpen ?? false) && MouseMonitor.accessGranted,
             error: setupError)
     }
 
-    /// Without Input Monitoring the mouse cannot be seen. Keep trying so the
-    /// app starts working as soon as the user grants it, without a relaunch.
+    @objc private func directionChangedExternally() {
+        controller?.resync()
+    }
+
+    private func scheduleTrackpadRefresh(after delay: TimeInterval) {
+        trackpadRefresh?.cancel()
+        let work = DispatchWorkItem { [weak self] in self?.trackpad?.refreshIfDeviceCountChanged() }
+        trackpadRefresh = work
+        DispatchQueue.main.asyncAfter(deadline: .now() + delay, execute: work)
+    }
+
+    /// Without Input Monitoring the mouse cannot be seen. Once the user grants
+    /// it, rebuild the HID manager so the app starts working without a relaunch.
     private func waitForMouseAccess() {
         accessRetryTimer = Timer.scheduledTimer(withTimeInterval: 2, repeats: true) { [weak self] timer in
-            guard let self, MouseMonitor.accessGranted, self.mouse?.start() == true else { return }
+            guard let self, MouseMonitor.accessGranted else { return }
             timer.invalidate()
             self.accessRetryTimer = nil
+            _ = self.mouse?.restart()
             self.refreshMenu()
         }
     }

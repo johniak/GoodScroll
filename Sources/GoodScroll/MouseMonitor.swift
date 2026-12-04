@@ -11,9 +11,13 @@ final class MouseMonitor {
     private let onActivity: () -> Void
     private let onMouseCountChange: (Int) -> Void
 
+    /// Called when any pointing device, mouse or trackpad, appears or disappears.
+    var onDevicesChanged: (() -> Void)?
+
     var mouseCount: Int { registry.mouseCount }
 
     /// False until the HID manager has opened, which needs Input Monitoring.
+    /// An open manager says nothing about access granted or revoked later.
     var isOpen: Bool { manager != nil }
 
     static var accessGranted: Bool {
@@ -53,7 +57,8 @@ final class MouseMonitor {
         }, context)
         IOHIDManagerScheduleWithRunLoop(manager, CFRunLoopGetMain(), CFRunLoopMode.commonModes.rawValue)
 
-        guard IOHIDManagerOpen(manager, IOOptionBits(kIOHIDOptionsTypeNone)) == kIOReturnSuccess else {
+        let result = IOHIDManagerOpen(manager, IOOptionBits(kIOHIDOptionsTypeNone))
+        guard HIDOpenOutcome(ioReturn: result) == .usable else {
             IOHIDManagerUnscheduleFromRunLoop(manager, CFRunLoopGetMain(), CFRunLoopMode.commonModes.rawValue)
             return false
         }
@@ -63,6 +68,18 @@ final class MouseMonitor {
             for device in devices { registry.add(id: Self.id(of: device), info: Self.info(of: device)) }
         }
         return true
+    }
+
+    /// Rebuilds the HID manager. Devices that failed to open for lack of
+    /// access are not retried by the old one once access is granted.
+    func restart() -> Bool {
+        if let manager {
+            IOHIDManagerUnscheduleFromRunLoop(manager, CFRunLoopGetMain(), CFRunLoopMode.commonModes.rawValue)
+            IOHIDManagerClose(manager, IOOptionBits(kIOHIDOptionsTypeNone))
+        }
+        manager = nil
+        registry = MouseRegistry()
+        return start()
     }
 
     private static func from(_ context: UnsafeMutableRawPointer?) -> MouseMonitor {
@@ -81,10 +98,12 @@ final class MouseMonitor {
 
     private func deviceAdded(_ device: IOHIDDevice) {
         updateRegistry { $0.add(id: Self.id(of: device), info: Self.info(of: device)) }
+        onDevicesChanged?()
     }
 
     private func deviceRemoved(_ device: IOHIDDevice) {
         updateRegistry { $0.remove(id: Self.id(of: device)) }
+        onDevicesChanged?()
     }
 
     private func updateRegistry(_ change: (inout MouseRegistry) -> Void) {

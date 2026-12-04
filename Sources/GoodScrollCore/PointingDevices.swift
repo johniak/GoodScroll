@@ -52,3 +52,17 @@ public struct MouseRegistry {
 
     public var mouseCount: Int { mice.count }
 }
+
+/// What the result of opening the HID manager means for us.
+public enum HIDOpenOutcome: Equatable, Sendable {
+    case usable
+    case needsAccess
+
+    /// Only "not permitted" (missing Input Monitoring) makes the manager
+    /// useless. Any other failure concerns a single device, e.g. one seized by
+    /// another process, and the manager keeps working for the rest.
+    public init(ioReturn: Int32) {
+        let notPermitted = Int32(bitPattern: 0xE00002E2)  // kIOReturnNotPermitted
+        self = ioReturn == notPermitted ? .needsAccess : .usable
+    }
+}

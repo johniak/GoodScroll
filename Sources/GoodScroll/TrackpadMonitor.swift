@@ -8,7 +8,8 @@ private typealias StopFn = @convention(c) (UnsafeRawPointer) -> Int32
 
 // The framework's callback carries no context pointer, so its target is global.
 private var touchHandler: (() -> Void)?
-// Only touched on the framework's callback thread.
+// Written on the framework's callback thread, and reset from the main thread
+// only while the devices are stopped.
 private var previousFingerCount: Int32 = 0
 
 private let contactCallback: ContactCallback = { _, _, fingerCount, _, _ in
@@ -32,6 +33,13 @@ final class TrackpadMonitor {
 
     init(onTouchBegan: @escaping () -> Void) {
         self.onTouchBegan = onTouchBegan
+    }
+
+    /// Whether the private framework and the calls we need exist on this macOS.
+    static var isAvailable: Bool {
+        guard let library else { return false }
+        let required = ["MTDeviceCreateList", "MTRegisterContactFrameCallback", "MTDeviceStart"]
+        return required.allSatisfy { (name: String) in dlsym(library, name) != nil }
     }
 
     /// Number of multitouch devices, without starting any callbacks.
@@ -60,6 +68,13 @@ final class TrackpadMonitor {
         _ = start()
     }
 
+    /// Re-attaches only if a trackpad was connected or disconnected since the
+    /// devices were last listed, so an unchanged setup is left undisturbed.
+    func refreshIfDeviceCountChanged() {
+        let watched = devices.map { CFArrayGetCount($0) } ?? 0
+        if Self.deviceCount() != watched { restart() }
+    }
+
     private func stop() {
         guard let library = Self.library, let list = devices else { return }
         let unregister = dlsym(library, "MTUnregisterContactFrameCallback")
@@ -69,6 +84,9 @@ final class TrackpadMonitor {
             if let stop { _ = unsafeBitCast(stop, to: StopFn.self)(device) }
         }
         devices = nil
+        previousFingerCount = 0
+        // A callback may still be in flight; keep the devices alive a little longer.
+        DispatchQueue.main.asyncAfter(deadline: .now() + 5) { _ = list }
     }
 
     private static func createDeviceList() -> CFArray? {

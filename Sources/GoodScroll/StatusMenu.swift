@@ -57,10 +57,11 @@ final class StatusMenu: NSObject, NSMenuDelegate {
         accessItem.isHidden = hidAccess || error != nil
         pauseItem.isHidden = error != nil
         pauseItem.title = isPaused ? "Wznów" : "Wstrzymaj"
-        loginItem.state = LoginItem.isEnabled ? .on : .off
     }
 
     func menuWillOpen(_ menu: NSMenu) {
+        // Queried here, not in update(), which runs on every direction switch.
+        loginItem.state = LoginItem.isEnabled ? .on : .off
         onWillOpen?()
     }
 

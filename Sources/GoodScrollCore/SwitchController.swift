@@ -2,7 +2,8 @@
 ///
 /// Mouse activity selects `.normal`; a trackpad touch or having no mouse
 /// connected selects `.natural`, which is also the resting state whenever the
-/// controller is paused or shut down.
+/// controller is paused or shut down. Those two paths re-read the real setting
+/// first, so a stale cached value can never leave "normal" behind.
 public final class SwitchController {
     public private(set) var direction: ScrollDirection
     public private(set) var isPaused = false
@@ -24,7 +25,10 @@ public final class SwitchController {
     public func setPaused(_ paused: Bool) {
         guard paused != isPaused else { return }
         isPaused = paused
-        if paused { set(.natural) }
+        if paused {
+            direction = setter.read()
+            set(.natural)
+        }
         onChange?()
     }
 
@@ -37,6 +41,7 @@ public final class SwitchController {
     }
 
     public func shutdown() {
+        direction = setter.read()
         if set(.natural) { onChange?() }
     }
 

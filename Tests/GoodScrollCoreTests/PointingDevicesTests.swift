@@ -56,3 +56,17 @@ private let builtIn = PointingDeviceInfo(name: "Apple Internal Keyboard / Trackp
     registry.remove(id: 99)
     #expect(registry.mouseCount == 1)
 }
+
+@Test func hidOpenNotPermittedNeedsAccess() {
+    #expect(HIDOpenOutcome(ioReturn: Int32(bitPattern: 0xE00002E2)) == .needsAccess)
+}
+
+@Test func hidOpenSuccessIsUsable() {
+    #expect(HIDOpenOutcome(ioReturn: 0) == .usable)
+}
+
+@Test func hidOpenOtherFailureIsStillUsable() {
+    // e.g. kIOReturnExclusiveAccess: one device is seized by another process,
+    // the manager still works for the rest.
+    #expect(HIDOpenOutcome(ioReturn: Int32(bitPattern: 0xE00002C5)) == .usable)
+}
