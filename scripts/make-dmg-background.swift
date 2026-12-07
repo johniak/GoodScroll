@@ -53,22 +53,42 @@ glow(at: applicationsCenter, radius: 130, color(0x6BA3FF, 0.22))
 text("GoodScroll", centerX: width / 2, top: 34, size: 26, weight: .semibold, color(0xF2F4FB))
 text("Drag the app onto the Applications folder", centerX: width / 2, top: 70, size: 13, weight: .regular, color(0xA3ADCC))
 
-// The arrow between the two icons, in the style of the app icon.
-let arrow = NSBezierPath()
-let from = appCenter.x + 88, to = applicationsCenter.x - 88, y = appCenter.y
-arrow.move(to: NSPoint(x: from, y: y))
-arrow.line(to: NSPoint(x: to, y: y))
-arrow.move(to: NSPoint(x: to - 22, y: y - 22))
-arrow.line(to: NSPoint(x: to, y: y))
-arrow.line(to: NSPoint(x: to - 22, y: y + 22))
-arrow.lineWidth = 11
-arrow.lineCapStyle = .round
-arrow.lineJoinStyle = .round
+// Between the icons: a scroll bar being scrolled towards Applications. A
+// track, a thumb that has travelled to its right end leaving a trail, and
+// chevrons that carry the motion on.
+let barLeft = appCenter.x + 80, barRight = applicationsCenter.x - 130, y = appCenter.y
+let track = NSRect(x: barLeft, y: y - 5, width: barRight - barLeft, height: 10)
+color(0xFFFFFF, 0.10).setFill()
+NSBezierPath(roundedRect: track, xRadius: 5, yRadius: 5).fill()
+
+let thumbWidth: CGFloat = 40
+let trail = NSRect(x: barLeft, y: y - 5, width: track.width - thumbWidth / 2, height: 10)
 cg.saveGState()
-cg.setShadow(offset: .zero, blur: 18, color: color(0x6BA3FF, 0.55).cgColor)
-color(0x7FB0FF).setStroke()
-arrow.stroke()
+NSBezierPath(roundedRect: track, xRadius: 5, yRadius: 5).addClip()
+NSGradient(starting: color(0x7FB0FF, 0), ending: color(0x7FB0FF, 0.55))!.draw(in: trail, angle: 0)
 cg.restoreGState()
+
+cg.saveGState()
+cg.setShadow(offset: .zero, blur: 16, color: color(0x6BA3FF, 0.7).cgColor)
+color(0x8DB9FF).setFill()
+NSBezierPath(roundedRect: NSRect(x: barRight - thumbWidth, y: y - 8, width: thumbWidth, height: 16), xRadius: 8, yRadius: 8).fill()
+cg.restoreGState()
+
+for (offset, alpha) in [(CGFloat(16), CGFloat(0.55)), (CGFloat(38), CGFloat(1.0))] {
+    let tip = barRight + offset + 14
+    let chevron = NSBezierPath()
+    chevron.move(to: NSPoint(x: tip - 14, y: y - 16))
+    chevron.line(to: NSPoint(x: tip, y: y))
+    chevron.line(to: NSPoint(x: tip - 14, y: y + 16))
+    chevron.lineWidth = 8
+    chevron.lineCapStyle = .round
+    chevron.lineJoinStyle = .round
+    cg.saveGState()
+    cg.setShadow(offset: .zero, blur: 14, color: color(0x6BA3FF, 0.5 * alpha).cgColor)
+    color(0x8DB9FF, alpha).setStroke()
+    chevron.stroke()
+    cg.restoreGState()
+}
 
 // A plate behind each icon label. Finder draws labels black in light mode and
 // white in dark mode; this blue is readable under both.
