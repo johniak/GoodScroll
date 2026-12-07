@@ -45,6 +45,10 @@ GoodScroll never installs an event tap. Apps see exactly what they would see if 
 
 ## Install
 
+<p align="center">
+  <img src="docs/assets/install-window.png" width="640" alt="The GoodScroll disk image window: drag the app onto the Applications folder.">
+</p>
+
 1. Download `GoodScroll-<version>.dmg` from [Releases](https://github.com/johniak/GoodScroll/releases).
 2. Open it and drag **GoodScroll** to **Applications**.
 3. Launch GoodScroll from Applications. It lives in the menu bar and has no Dock icon.

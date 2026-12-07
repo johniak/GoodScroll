@@ -38,6 +38,10 @@ GoodScroll nie zakłada żadnego przechwytywania zdarzeń. Aplikacje widzą dok�
 
 ## Instalacja
 
+<p align="center">
+  <img src="docs/assets/install-window.png" width="640" alt="Okno obrazu dysku GoodScroll: przeciągnij aplikację na folder Applications.">
+</p>
+
 1. Pobierz `GoodScroll-<wersja>.dmg` z [Releases](https://github.com/johniak/GoodScroll/releases).
 2. Otwórz obraz i przeciągnij **GoodScroll** do **Applications**.
 3. Uruchom GoodScroll z folderu Aplikacje. Działa w pasku menu, bez ikony w Docku.

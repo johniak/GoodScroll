@@ -29,11 +29,9 @@ mkdir -p "$WORK/image/.background"
 cp -R "$APP" "$WORK/image/GoodScroll.app"
 ln -s /Applications "$WORK/image/Applications"
 cp Resources/dmg-background.tiff "$WORK/image/.background/background.tiff"
-cp Resources/AppIcon.icns "$WORK/image/.VolumeIcon.icns"
 
 hdiutil create -volname "$VOLUME" -srcfolder "$WORK/image" -fs HFS+ -format UDRW -size 24m -ov "$WORK/rw.dmg" >/dev/null
 hdiutil attach "$WORK/rw.dmg" -readwrite -noverify -noautoopen >/dev/null
-SetFile -a C "$MOUNT"
 
 # Positions are icon centres in points from the top-left of the window and
 # match scripts/make-dmg-background.swift. The window is 640×400 plus the
@@ -72,6 +70,10 @@ for _ in $(seq 1 20); do
     sleep 0.5
 done
 [ -s "$MOUNT/.DS_Store" ] || { echo "Finder did not save the window layout" >&2; exit 1; }
+
+# The volume icon goes in last: Finder removes it while laying out the window.
+cp Resources/AppIcon.icns "$MOUNT/.VolumeIcon.icns"
+SetFile -a C "$MOUNT"
 sync
 
 hdiutil detach "$MOUNT" -quiet
