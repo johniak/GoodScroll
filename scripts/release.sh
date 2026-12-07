@@ -58,11 +58,7 @@ xcrun stapler validate "$APP" >&2
 
 # The image holds the app next to a link to /Applications: GoodScroll has to
 # live there for its Input Monitoring grant and login item to stick.
-mkdir "$WORK/image"
-cp -R "$APP" "$WORK/image/"
-ln -s /Applications "$WORK/image/Applications"
-rm -f "$DMG"
-hdiutil create -volname GoodScroll -srcfolder "$WORK/image" -format UDZO -ov "$DMG" >&2
+scripts/make-dmg.sh "$APP" "$DMG" >&2
 codesign --force --sign "$GOODSCROLL_SIGN_IDENTITY" --timestamp "$DMG"
 notarize "$DMG"
 xcrun stapler staple "$DMG" >&2
